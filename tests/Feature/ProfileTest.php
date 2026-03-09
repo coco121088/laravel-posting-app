@@ -2,98 +2,56 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
+use App\Models\User;
+use App\Models\Post;
 
-class ProfileTest extends TestCase
+class PostTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_profile_page_is_displayed(): void
+    // 未ログインのユーザーは投稿一覧ページにアクセスできない
+    public function test_guest_cannot_access_posts_index()
     {
-        $user = User::factory()->create();
+        $response = $this->get(route('posts.index'));
 
-        $response = $this
-            ->actingAs($user)
-            ->get('/profile');
-
-        $response->assertOk();
+        $response->assertRedirect(route('login'));
     }
 
-    public function test_profile_information_can_be_updated(): void
+    // ログイン済みのユーザーは投稿一覧ページにアクセスできる
+    public function test_user_can_access_posts_index()
     {
         $user = User::factory()->create();
+        $post = Post::factory()->create(['user_id' => $user->id]);
 
-        $response = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => 'test@example.com',
-            ]);
+        $response = $this->actingAs($user)->get(route('posts.index'));
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
-
-        $user->refresh();
-
-        $this->assertSame('Test User', $user->name);
-        $this->assertSame('test@example.com', $user->email);
-        $this->assertNull($user->email_verified_at);
+        $response->assertStatus(200);
+        $response->assertSee($post->title);
     }
 
-    public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
+    // 未ログインのユーザーは投稿詳細ページにアクセスできない
+    public function test_guest_cannot_access_posts_show()
     {
         $user = User::factory()->create();
+        $post = Post::factory()->create(['user_id' => $user->id]);
 
-        $response = $this
-            ->actingAs($user)
-            ->patch('/profile', [
-                'name' => 'Test User',
-                'email' => $user->email,
-            ]);
+        $response = $this->get(route('posts.show', $post));
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->refresh()->email_verified_at);
+        $response->assertRedirect(route('login'));
     }
 
-    public function test_user_can_delete_their_account(): void
+    // ログイン済みのユーザーは投稿詳細ページにアクセスできる
+    public function test_user_can_access_posts_show()
     {
         $user = User::factory()->create();
+        $post = Post::factory()->create(['user_id' => $user->id]);
 
-        $response = $this
-            ->actingAs($user)
-            ->delete('/profile', [
-                'password' => 'password',
-            ]);
+        $response = $this->actingAs($user)->get(route('posts.show', $post));
 
-        $response
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/');
-
-        $this->assertGuest();
-        $this->assertNull($user->fresh());
-    }
-
-    public function test_correct_password_must_be_provided_to_delete_account(): void
-    {
-        $user = User::factory()->create();
-
-        $response = $this
-            ->actingAs($user)
-            ->from('/profile')
-            ->delete('/profile', [
-                'password' => 'wrong-password',
-            ]);
-
-        $response
-            ->assertSessionHasErrorsIn('userDeletion', 'password')
-            ->assertRedirect('/profile');
-
-        $this->assertNotNull($user->fresh());
+        $response->assertStatus(200);
+        $response->assertSee($post->title);
     }
 }

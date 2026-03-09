@@ -8,6 +8,7 @@ use App\Models\Post;
 
 class PostController extends Controller
 {
+    
     // 一覧ページ
     public function index()
     {
@@ -16,7 +17,7 @@ class PostController extends Controller
         return view('posts.index', compact('posts'));
     }
 
-    // 詳細ページ
+       // 詳細ページ
     public function show(Post $post)
     {
         return view('posts.show', compact('post'));
