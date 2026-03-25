@@ -9,19 +9,17 @@ class DatabaseSeeder extends Seeder
 {
     public function run()
     {
-        // 1. ユーザーを5人作成
-        $user = User::firstOrCreate(
-            ['email' => 'coco1210@ymail.ne.jp'], // すでに存在すれば取得
+        $user = User::updateOrCreate(
+            ['email' => 'coco1210@ymail.ne.jp'],
             [
-                'name' => '矢野　琴々渚',
-                'password' => bcrypt('12345678'), // 適当なパスワード
-            ] 
-             );
-        // 2. 投稿を5件作成（user_idは存在するユーザーからランダムに選ぶ）
+                'id' => 3,
+                'name' => '矢野 琴々渚',
+                'password' => bcrypt('12345678'),
+            ]
+        );
+
         Post::factory()->count(5)->create([
-            'user_id' => function() use ($user) {
-                return $user->id;
-            }
+            'user_id' => $user->id
         ]);
     }
 }
